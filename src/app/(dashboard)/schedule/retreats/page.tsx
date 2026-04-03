@@ -235,7 +235,7 @@ function RetreatCard({ group, bookings, transportCount, muted = false, onEdit }:
                       </span>
                       <button
                         type="button"
-                        onClick={() => handleEdit(b.id)}
+                        onClick={() => onEdit(b.id)}
                         className="shrink-0 text-[#c8c3bc] hover:text-[#5a4a3a] transition-colors"
                       >
                         ↗
