@@ -1,10 +1,15 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { createMiddlewareClient } from '@/lib/supabase/middleware'
 
-const PUBLIC_ROUTES = ['/login', '/callback', '/api']
+const PUBLIC_ROUTES = ['/login', '/callback', '/api', '/schedule-builder']
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
+
+  // Allow root landing page without auth
+  if (pathname === '/') {
+    return NextResponse.next()
+  }
 
   // Skip public routes entirely — no Supabase call, no redirect
   if (PUBLIC_ROUTES.some((route) => pathname.startsWith(route))) {

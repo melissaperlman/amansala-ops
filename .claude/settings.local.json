@@ -4,7 +4,14 @@
       "Bash(curl -sL \"https://melissaperlman.github.io/amansala_ops/room-schedule.html\" -o /Users/rich/Dev/web/test30/room-schedule.html)",
       "Bash(echo \"EXIT_CODE: $?\")",
       "WebSearch",
-      "Bash(cp:*)"
+      "Bash(cp:*)",
+      "WebFetch(domain:melissaperlman.github.io)",
+      "mcp__playwright__browser_evaluate",
+      "Bash(curl:*)",
+      "Bash(python3:*)",
+      "Bash(node:*)",
+      "Read(//Users/rich/**)",
+      "Read(//Users/rich/.supabase/**)"
     ]
   }
 }

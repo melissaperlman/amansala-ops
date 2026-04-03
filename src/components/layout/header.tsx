@@ -4,7 +4,6 @@ import { useRef, useState, useEffect } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { LogOut } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { useSupabase } from '@/providers/supabase-provider'
@@ -63,12 +62,6 @@ export function Header() {
 
       {/* Action buttons */}
       <div className="flex items-center gap-3">
-        <Button
-          className="rounded-lg bg-[#4a8c5c] px-4 py-2 text-sm font-medium text-white hover:bg-[#3d7a4e]"
-        >
-          + Import
-        </Button>
-
         <div className="relative" ref={menuRef}>
           <button
             type="button"
