@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl -sL \"https://melissaperlman.github.io/amansala_ops/room-schedule.html\" -o /Users/rich/Dev/web/test30/room-schedule.html)",
+      "Bash(echo \"EXIT_CODE: $?\")",
+      "WebSearch",
+      "Bash(cp:*)"
+    ]
+  }
+}
