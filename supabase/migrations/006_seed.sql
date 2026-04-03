@@ -1,0 +1,2 @@
+-- Seed data is loaded via the migration script (scripts/migrate.ts).
+-- This file is intentionally left empty.
