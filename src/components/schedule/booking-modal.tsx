@@ -15,7 +15,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Trash2 } from 'lucide-react'
+import { Trash2, Plus } from 'lucide-react'
+import { GroupDialog, type GroupFormData } from '@/components/groups/group-dialog'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -70,6 +71,8 @@ const STATUS_OPTIONS: Array<{ value: BookingStatus; label: string }> = [
   { value: 'conflict', label: 'Conflict' },
 ]
 
+const labelClass = 'text-[10px] font-bold uppercase tracking-wider text-[#6b6560]'
+
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
@@ -80,9 +83,10 @@ interface BookingModalProps {
   defaultDate?: string
   defaultRoom?: string
   onClose: () => void
-  onSave: (booking: Partial<Booking>) => void
+  onSave: (booking: Partial<Booking> & { apply_room_to_all?: boolean }) => void
   onDelete?: (id: string) => void
   groups: Group[]
+  onCreateGroup?: (data: GroupFormData) => Promise<void>
 }
 
 interface FormState {
@@ -90,6 +94,7 @@ interface FormState {
   teacher: string
   date: string
   room: string
+  room_requested: boolean
   start_time: string
   end_time: string
   pax: number
@@ -103,6 +108,7 @@ interface FormState {
   price: string
   cost_pp: number
   price_pp: number
+  apply_room_to_all: boolean
 }
 
 const DEFAULT_FORM: FormState = {
@@ -110,6 +116,7 @@ const DEFAULT_FORM: FormState = {
   teacher: '',
   date: new Date().toISOString().slice(0, 10),
   room: '',
+  room_requested: false,
   start_time: '09:00:00',
   end_time: '10:00:00',
   pax: 0,
@@ -123,6 +130,7 @@ const DEFAULT_FORM: FormState = {
   price: '',
   cost_pp: 0,
   price_pp: 0,
+  apply_room_to_all: false,
 }
 
 export function BookingModal({
@@ -134,8 +142,10 @@ export function BookingModal({
   onSave,
   onDelete,
   groups,
+  onCreateGroup,
 }: BookingModalProps) {
   const isEditing = !!bookingId
+  const [showGroupDialog, setShowGroupDialog] = useState(false)
   const dateOptions = useMemo(generateDateOptions, [])
 
   const [form, setForm] = useState<FormState>({
@@ -174,8 +184,9 @@ export function BookingModal({
   const handleSave = () => {
     if (!form.title.trim()) return
 
-    const booking: Partial<Booking> = {
+    const booking: Partial<Booking> & { apply_room_to_all?: boolean } = {
       title: form.title,
+      subtitle: '',
       teacher: form.teacher,
       date: form.date,
       room: form.room,
@@ -191,6 +202,9 @@ export function BookingModal({
       cost_pp: form.cost_pp,
       price_pp: form.price_pp,
       group_id: form.group_ids.length === 1 ? form.group_ids[0] : null,
+      legacy_id: null,
+      updated_by: null,
+      apply_room_to_all: form.apply_room_to_all,
     }
 
     if (bookingId) {
@@ -218,7 +232,7 @@ export function BookingModal({
         <div className="flex max-h-[70vh] flex-col gap-4 overflow-y-auto py-1">
           {/* Title */}
           <fieldset className="flex flex-col gap-1.5">
-            <Label htmlFor="bm-title">Title *</Label>
+            <Label htmlFor="bm-title" className={labelClass}>Class / Session Title</Label>
             <Input
               id="bm-title"
               value={form.title}
@@ -230,7 +244,7 @@ export function BookingModal({
 
           {/* Teacher */}
           <fieldset className="flex flex-col gap-1.5">
-            <Label htmlFor="bm-teacher">Teacher</Label>
+            <Label htmlFor="bm-teacher" className={labelClass}>Teacher</Label>
             <Input
               id="bm-teacher"
               value={form.teacher}
@@ -256,7 +270,7 @@ export function BookingModal({
           {/* Day + Room row */}
           <div className="grid grid-cols-2 gap-3">
             <fieldset className="flex flex-col gap-1.5">
-              <Label htmlFor="bm-date">Day</Label>
+              <Label htmlFor="bm-date" className={labelClass}>Day</Label>
               <select
                 id="bm-date"
                 value={form.date}
@@ -272,7 +286,7 @@ export function BookingModal({
             </fieldset>
 
             <fieldset className="flex flex-col gap-1.5">
-              <Label htmlFor="bm-room">Room</Label>
+              <Label htmlFor="bm-room" className={labelClass}>Room</Label>
               <select
                 id="bm-room"
                 value={form.room}
@@ -286,13 +300,24 @@ export function BookingModal({
                   </option>
                 ))}
               </select>
+              {/* Room Requested checkbox */}
+              <label className="flex items-center gap-2 text-xs mt-0.5">
+                <Checkbox
+                  checked={form.room_requested}
+                  onCheckedChange={(checked) =>
+                    set('room_requested', checked === true)
+                  }
+                  className="size-3.5"
+                />
+                <span className="text-amber-600">Room Requested</span>
+              </label>
             </fieldset>
           </div>
 
           {/* Start Time + End Time row */}
           <div className="grid grid-cols-2 gap-3">
             <fieldset className="flex flex-col gap-1.5">
-              <Label htmlFor="bm-start">Start Time</Label>
+              <Label htmlFor="bm-start" className={labelClass}>Start Time</Label>
               <select
                 id="bm-start"
                 value={form.start_time}
@@ -308,7 +333,7 @@ export function BookingModal({
             </fieldset>
 
             <fieldset className="flex flex-col gap-1.5">
-              <Label htmlFor="bm-end">End Time</Label>
+              <Label htmlFor="bm-end" className={labelClass}>End Time</Label>
               <select
                 id="bm-end"
                 value={form.end_time}
@@ -326,7 +351,7 @@ export function BookingModal({
 
           {/* Pax */}
           <fieldset className="flex flex-col gap-1.5">
-            <Label htmlFor="bm-pax">Pax</Label>
+            <Label htmlFor="bm-pax" className={labelClass}>Pax (Participants)</Label>
             <Input
               id="bm-pax"
               type="number"
@@ -337,20 +362,20 @@ export function BookingModal({
             />
           </fieldset>
 
-          {/* Notes */}
+          {/* Setup Notes */}
           <fieldset className="flex flex-col gap-1.5">
-            <Label htmlFor="bm-notes">Notes</Label>
+            <Label htmlFor="bm-notes" className={labelClass}>Setup Notes</Label>
             <Textarea
               id="bm-notes"
               value={form.notes}
               onChange={(e) => set('notes', e.target.value)}
-              placeholder="Setup notes, special instructions..."
+              placeholder="Blocks, blankets, candles, speaker..."
             />
           </fieldset>
 
           {/* Group multi-select */}
           <fieldset className="flex flex-col gap-1.5">
-            <Label>Group</Label>
+            <Label className={labelClass}>Group</Label>
             <div className="flex flex-wrap gap-1.5">
               {groups.map((group) => {
                 const selected = form.group_ids.includes(group.id)
@@ -374,12 +399,22 @@ export function BookingModal({
                   </button>
                 )
               })}
+              {onCreateGroup && (
+                <button
+                  type="button"
+                  onClick={() => setShowGroupDialog(true)}
+                  className="inline-flex h-6 items-center gap-1 rounded-full border border-dashed border-[#c5c0ba] px-2.5 text-xs font-medium text-[#9a9490] hover:border-[#9a9490] hover:text-[#6b6560] transition-colors"
+                >
+                  <Plus className="size-3" />
+                  Add Group
+                </button>
+              )}
             </div>
           </fieldset>
 
           {/* Category */}
           <fieldset className="flex flex-col gap-1.5">
-            <Label htmlFor="bm-category">Category</Label>
+            <Label htmlFor="bm-category" className={labelClass}>Category</Label>
             <select
               id="bm-category"
               value={form.category}
@@ -397,7 +432,7 @@ export function BookingModal({
           {/* Location (meals only) */}
           {form.category === 'meals' && (
             <fieldset className="flex flex-col gap-1.5">
-              <Label htmlFor="bm-location">Location</Label>
+              <Label htmlFor="bm-location" className={labelClass}>Location</Label>
               <select
                 id="bm-location"
                 value={form.location}
@@ -416,7 +451,7 @@ export function BookingModal({
 
           {/* Status */}
           <fieldset className="flex flex-col gap-1.5">
-            <Label htmlFor="bm-status">Status</Label>
+            <Label htmlFor="bm-status" className={labelClass}>Status</Label>
             <select
               id="bm-status"
               value={form.status}
@@ -432,7 +467,7 @@ export function BookingModal({
           </fieldset>
 
           {/* Checkboxes */}
-          <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-4">
             <label className="flex items-center gap-2.5 text-sm">
               <Checkbox
                 checked={form.is_included}
@@ -441,7 +476,7 @@ export function BookingModal({
                 }
                 className="data-checked:border-emerald-600 data-checked:bg-emerald-600"
               />
-              <span className="text-emerald-700">Included in retreat</span>
+              <span className="text-emerald-700">&#10003; Included in retreat</span>
             </label>
 
             <label className="flex items-center gap-2.5 text-sm">
@@ -454,51 +489,70 @@ export function BookingModal({
               />
               <span className="text-amber-700">Optional (add-on)</span>
             </label>
-
-            {form.is_optional && (
-              <fieldset className="ml-7 flex flex-col gap-1.5">
-                <Label htmlFor="bm-price">Price</Label>
-                <Input
-                  id="bm-price"
-                  value={form.price}
-                  onChange={(e) => set('price', e.target.value)}
-                  placeholder="e.g. $85 USD"
-                />
-              </fieldset>
-            )}
           </div>
 
-          {/* Tour cost/price fields */}
-          {form.category === 'tours' && (
-            <div className="grid grid-cols-2 gap-3">
-              <fieldset className="flex flex-col gap-1.5">
-                <Label htmlFor="bm-costpp">Cost per person (MXN)</Label>
-                <Input
-                  id="bm-costpp"
-                  type="number"
-                  min={0}
-                  value={form.cost_pp || ''}
-                  onChange={(e) =>
-                    set('cost_pp', parseInt(e.target.value, 10) || 0)
-                  }
-                  placeholder="0"
-                />
-              </fieldset>
+          {form.is_optional && (
+            <fieldset className="ml-7 flex flex-col gap-1.5">
+              <Label htmlFor="bm-price" className={labelClass}>Price</Label>
+              <Input
+                id="bm-price"
+                value={form.price}
+                onChange={(e) => set('price', e.target.value)}
+                placeholder="e.g. $85 USD"
+              />
+            </fieldset>
+          )}
 
-              <fieldset className="flex flex-col gap-1.5">
-                <Label htmlFor="bm-pricepp">Price per person (USD)</Label>
-                <Input
-                  id="bm-pricepp"
-                  type="number"
-                  min={0}
-                  value={form.price_pp || ''}
-                  onChange={(e) =>
-                    set('price_pp', parseInt(e.target.value, 10) || 0)
-                  }
-                  placeholder="0"
-                />
-              </fieldset>
-            </div>
+          {/* Cost / Price per person fields */}
+          <div className="grid grid-cols-2 gap-3">
+            <fieldset className="flex flex-col gap-1.5">
+              <Label htmlFor="bm-costpp" className={labelClass}>
+                <span className="text-[#c47d3e]">&#10047;</span> Our Cost / Person
+              </Label>
+              <Input
+                id="bm-costpp"
+                type="number"
+                min={0}
+                value={form.cost_pp || ''}
+                onChange={(e) =>
+                  set('cost_pp', parseInt(e.target.value, 10) || 0)
+                }
+                placeholder="e.g. 45"
+              />
+              <span className="text-[10px] text-[#9a9490]">What we pay per guest (USD)</span>
+            </fieldset>
+
+            <fieldset className="flex flex-col gap-1.5">
+              <Label htmlFor="bm-pricepp" className={labelClass}>
+                <span className="text-[#c47d3e]">&#128100;</span> We Charge / Person
+              </Label>
+              <Input
+                id="bm-pricepp"
+                type="number"
+                min={0}
+                value={form.price_pp || ''}
+                onChange={(e) =>
+                  set('price_pp', parseInt(e.target.value, 10) || 0)
+                }
+                placeholder="e.g. 85"
+              />
+              <span className="text-[10px] text-[#9a9490]">What guests pay (USD)</span>
+            </fieldset>
+          </div>
+
+          {/* Apply room change to all days */}
+          {isEditing && form.room && (
+            <label className="flex items-center gap-2.5 border-t border-[#e8e4df] pt-3 text-sm">
+              <Checkbox
+                checked={form.apply_room_to_all}
+                onCheckedChange={(checked) =>
+                  set('apply_room_to_all', checked === true)
+                }
+              />
+              <span className="text-[#5b7fa6]">
+                Apply room change to all days with the same class
+              </span>
+            </label>
           )}
         </div>
 
@@ -531,6 +585,16 @@ export function BookingModal({
           </div>
         </DialogFooter>
       </DialogContent>
+
+      {/* Inline group creation dialog */}
+      {onCreateGroup && (
+        <GroupDialog
+          open={showGroupDialog}
+          onOpenChange={setShowGroupDialog}
+          onSave={onCreateGroup}
+          title="Create Group"
+        />
+      )}
     </Dialog>
   )
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useSupabase } from '@/providers/supabase-provider'
 import type { Group } from '@/lib/types/database'
 import type { RealtimeChannel } from '@supabase/supabase-js'
@@ -26,6 +26,7 @@ export function useGroups(options: UseGroupsOptions = {}): UseGroupsReturn {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const channelRef = useRef<RealtimeChannel | null>(null)
+  const instanceId = useId()
   const { includeArchived = false } = options
 
   const fetchGroups = useCallback(async () => {
@@ -81,7 +82,7 @@ export function useGroups(options: UseGroupsOptions = {}): UseGroupsReturn {
     fetchGroups()
 
     const channel = supabase
-      .channel('groups-changes')
+      .channel(`groups-changes-${instanceId}`)
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'groups' },

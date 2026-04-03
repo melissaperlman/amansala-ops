@@ -47,7 +47,7 @@ export default function DayViewPage() {
   // Data hooks
   const { bookings, loading, createBooking, updateBooking, deleteBooking } =
     useBookings({ date: selectedDate })
-  const { groups } = useGroups()
+  const { groups, createGroup } = useGroups()
   const { conflicts: rawConflicts } = useConflicts({ date: selectedDate })
 
   // Flatten conflict IDs into a Set for O(1) lookup
@@ -150,6 +150,22 @@ export default function DayViewPage() {
     [deleteBooking],
   )
 
+  const handleCreateGroup = useCallback(
+    async (data: { label: string; short_name: string; slug: string; color: string; pax: number; arrival_date: string; departure_date: string }) => {
+      await createGroup({
+        label: data.label,
+        short_name: data.short_name,
+        slug: data.slug,
+        color: data.color,
+        pax: data.pax,
+        arrival_date: data.arrival_date || null,
+        departure_date: data.departure_date || null,
+        is_archived: false,
+      })
+    },
+    [createGroup],
+  )
+
   return (
     <div className="flex flex-col gap-4">
       {/* ── Header ── */}
@@ -246,6 +262,7 @@ export default function DayViewPage() {
         onSave={handleSave}
         onDelete={handleDelete}
         groups={groups}
+        onCreateGroup={handleCreateGroup}
       />
     </div>
   )

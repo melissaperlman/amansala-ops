@@ -193,7 +193,7 @@ export default function SchedulePage() {
       groupId: group ?? undefined,
     })
 
-  const { groups, loading: groupsLoading } = useGroups()
+  const { groups, loading: groupsLoading, createGroup } = useGroups()
   const { conflicts } = useConflicts({ date: day ?? '' })
 
   const mergedMeals = useMergedMeals(bookings, groups)
@@ -273,12 +273,13 @@ export default function SchedulePage() {
   }, [])
 
   const handleSave = useCallback(
-    async (data: Partial<Booking>) => {
-      if (data.id) {
-        const { id, ...rest } = data
+    async (data: Partial<Booking> & { apply_room_to_all?: boolean }) => {
+      const { apply_room_to_all, ...bookingData } = data
+      if (bookingData.id) {
+        const { id, ...rest } = bookingData
         await updateBooking(id, rest)
       } else {
-        await createBooking(data as Omit<Booking, 'id' | 'version' | 'updated_at'>)
+        await createBooking(bookingData as Omit<Booking, 'id' | 'version' | 'updated_at'>)
       }
       handleCloseModal()
     },
@@ -291,6 +292,22 @@ export default function SchedulePage() {
       handleCloseModal()
     },
     [deleteBooking, handleCloseModal],
+  )
+
+  const handleCreateGroup = useCallback(
+    async (data: { label: string; short_name: string; slug: string; color: string; pax: number; arrival_date: string; departure_date: string }) => {
+      await createGroup({
+        label: data.label,
+        short_name: data.short_name,
+        slug: data.slug,
+        color: data.color,
+        pax: data.pax,
+        arrival_date: data.arrival_date || null,
+        departure_date: data.departure_date || null,
+        is_archived: false,
+      })
+    },
+    [createGroup],
   )
 
   // Determine if we show categorized view (no single category filter)
@@ -396,6 +413,7 @@ export default function SchedulePage() {
           onSave={handleSave}
           onDelete={handleDelete}
           groups={groups}
+          onCreateGroup={handleCreateGroup}
         />
       </div>
     )

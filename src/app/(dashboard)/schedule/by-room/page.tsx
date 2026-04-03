@@ -100,7 +100,7 @@ export default function ByRoomPage() {
       groupId: group ?? undefined,
     })
 
-  const { groups, loading: groupsLoading } = useGroups()
+  const { groups, loading: groupsLoading, createGroup } = useGroups()
 
   const [sortKey, setSortKey] = useState<SortKey>('time')
   const [modalOpen, setModalOpen] = useState(false)
@@ -173,6 +173,22 @@ export default function ByRoomPage() {
       handleCloseModal()
     },
     [deleteBooking, handleCloseModal],
+  )
+
+  const handleCreateGroup = useCallback(
+    async (data: { label: string; short_name: string; slug: string; color: string; pax: number; arrival_date: string; departure_date: string }) => {
+      await createGroup({
+        label: data.label,
+        short_name: data.short_name,
+        slug: data.slug,
+        color: data.color,
+        pax: data.pax,
+        arrival_date: data.arrival_date || null,
+        departure_date: data.departure_date || null,
+        is_archived: false,
+      })
+    },
+    [createGroup],
   )
 
   if (loading || groupsLoading) {
@@ -272,6 +288,7 @@ export default function ByRoomPage() {
         onSave={handleSave}
         onDelete={handleDelete}
         groups={groups}
+        onCreateGroup={handleCreateGroup}
       />
     </div>
   )
